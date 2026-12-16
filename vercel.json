@@ -17,7 +17,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!install\\.sh|install\\.ps1|logo\\.png|dbworkspace-preview\\.jpg|assets/).*)",
+      "source": "/((?!install\\.sh|install\\.ps1|logo\\.png|dbworkspace-preview\\.png|assets/).*)",
       "destination": "/index.html"
     }
   ]
