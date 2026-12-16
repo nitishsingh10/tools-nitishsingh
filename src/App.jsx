@@ -208,6 +208,7 @@ export default function App() {
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState(null);
+  const [downloadingKey, setDownloadingKey] = useState(null);
 
   const [cliTab, setCliTab] = useState(() => {
     const p = detectClientPlatform();
@@ -254,6 +255,27 @@ export default function App() {
     navigator.clipboard?.writeText(activeEngine.snippet).catch(() => {});
     setEngineCopied(true);
     setTimeout(() => setEngineCopied(false), 1400);
+  };
+
+  const handleDirectDownload = (e, url, key) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (!url || !url.startsWith('/')) {
+      return;
+    }
+    e.preventDefault();
+    setDownloadingKey(key);
+    setTimeout(() => setDownloadingKey((curr) => (curr === key ? null : curr)), 2200);
+
+    const frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.src = url;
+    document.body.appendChild(frame);
+    setTimeout(() => {
+      frame.remove();
+    }, 60000);
   };
 
   const dockItems = useMemo(
@@ -306,9 +328,12 @@ export default function App() {
               className="btn btn-primary btn-sm btn-shimmer"
               href={primaryPlatform.url}
               download={primaryPlatform.fileName}
+              onClick={(e) => handleDirectDownload(e, primaryPlatform.url, 'nav')}
             >
               <Download size={13} />
-              <span>Download {primaryPlatform.os}</span>
+              <span>
+                {downloadingKey === 'nav' ? 'Starting...' : `Download ${primaryPlatform.os}`}
+              </span>
             </a>
           </div>
 
@@ -468,10 +493,13 @@ export default function App() {
                     className="btn btn-primary btn-shimmer"
                     href={primaryPlatform.url}
                     download={primaryPlatform.fileName}
+                    onClick={(e) => handleDirectDownload(e, primaryPlatform.url, 'hero')}
                   >
                     <Download size={14} />
                     <span>
-                      Download for {primaryPlatform.os} ({primaryPlatform.ext})
+                      {downloadingKey === 'hero'
+                        ? `Starting ${primaryPlatform.ext} download...`
+                        : `Download for ${primaryPlatform.os} (${primaryPlatform.ext})`}
                     </span>
                   </a>
                 </Magnet>
@@ -705,9 +733,14 @@ export default function App() {
                         className={`btn btn-sm ${isRec ? 'btn-primary btn-shimmer' : 'btn-secondary'}`}
                         href={item.url}
                         download={item.fileName}
+                        onClick={(e) => handleDirectDownload(e, item.url, item.id)}
                       >
                         <Download size={13} />
-                        <span>Download {item.ext}</span>
+                        <span>
+                          {downloadingKey === item.id
+                            ? 'Starting download...'
+                            : `Download ${item.ext}`}
+                        </span>
                       </a>
 
                       {item.altUrl && (
@@ -715,8 +748,11 @@ export default function App() {
                           className="platform-alt-link"
                           href={item.altUrl}
                           download={item.altFileName}
+                          onClick={(e) => handleDirectDownload(e, item.altUrl, `${item.id}-alt`)}
                         >
-                          Also available: {item.altLabel} →
+                          {downloadingKey === `${item.id}-alt`
+                            ? 'Starting .deb download...'
+                            : `Also available: ${item.altLabel} →`}
                         </a>
                       )}
                     </div>
