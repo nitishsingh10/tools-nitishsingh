@@ -1,8 +1,143 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useInView } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 
 /**
- * React Bits-style BlurText reveal animation
+ * React Bits: Squares interactive HTML5 canvas background
+ */
+export function Squares({
+  direction = 'diagonal',
+  speed = 0.35,
+  borderColor = 'rgba(45, 51, 64, 0.55)',
+  squareSize = 44,
+  hoverFillColor = 'rgba(59, 130, 246, 0.16)',
+  className = '',
+}) {
+  const canvasRef = useRef(null);
+  const gridOffset = useRef({ x: 0, y: 0 });
+  const hoveredSquare = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let rafId;
+
+    const resizeCanvas = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    };
+
+    const drawGrid = () => {
+      const { width, height } = canvas;
+      ctx.clearRect(0, 0, width, height);
+
+      const startX = Math.floor(gridOffset.current.x / squareSize) * squareSize;
+      const startY = Math.floor(gridOffset.current.y / squareSize) * squareSize;
+
+      ctx.lineWidth = 0.8;
+
+      for (let x = startX; x < width + squareSize; x += squareSize) {
+        for (let y = startY; y < height + squareSize; y += squareSize) {
+          const squareX = x - (gridOffset.current.x % squareSize);
+          const squareY = y - (gridOffset.current.y % squareSize);
+
+          if (
+            hoveredSquare.current &&
+            Math.floor((x - startX) / squareSize) === hoveredSquare.current.x &&
+            Math.floor((y - startY) / squareSize) === hoveredSquare.current.y
+          ) {
+            ctx.fillStyle = hoverFillColor;
+            ctx.fillRect(squareX, squareY, squareSize, squareSize);
+          }
+
+          ctx.strokeStyle = borderColor;
+          ctx.strokeRect(squareX, squareY, squareSize, squareSize);
+        }
+      }
+
+      const vignette = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.25,
+        0,
+        width * 0.5,
+        height * 0.45,
+        Math.max(width, height) * 0.75
+      );
+      vignette.addColorStop(0, 'rgba(19, 22, 28, 0.08)');
+      vignette.addColorStop(0.65, 'rgba(19, 22, 28, 0.65)');
+      vignette.addColorStop(1, '#13161c');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, width, height);
+    };
+
+    const updateAnimation = () => {
+      if (!prefersReduced) {
+        const move = Math.max(speed, 0.1);
+        if (direction === 'diagonal') {
+          gridOffset.current.x = (gridOffset.current.x - move + squareSize) % squareSize;
+          gridOffset.current.y = (gridOffset.current.y - move + squareSize) % squareSize;
+        } else if (direction === 'right') {
+          gridOffset.current.x = (gridOffset.current.x - move + squareSize) % squareSize;
+        }
+      }
+      drawGrid();
+      if (!prefersReduced) {
+        rafId = requestAnimationFrame(updateAnimation);
+      }
+    };
+
+    const handleMouseMove = (event) => {
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = event.clientX - rect.left;
+      const mouseY = event.clientY - rect.top;
+      if (mouseX < 0 || mouseY < 0 || mouseX > rect.width || mouseY > rect.height) {
+        hoveredSquare.current = null;
+        return;
+      }
+      const startX = Math.floor(gridOffset.current.x / squareSize) * squareSize;
+      const startY = Math.floor(gridOffset.current.y / squareSize) * squareSize;
+      hoveredSquare.current = {
+        x: Math.floor((mouseX + gridOffset.current.x - startX) / squareSize),
+        y: Math.floor((mouseY + gridOffset.current.y - startY) / squareSize),
+      };
+    };
+
+    const handleMouseLeave = () => {
+      hoveredSquare.current = null;
+    };
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('mouseleave', handleMouseLeave);
+    drawGrid();
+    if (!prefersReduced) {
+      rafId = requestAnimationFrame(updateAnimation);
+    }
+
+    return () => {
+      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseleave', handleMouseLeave);
+      cancelAnimationFrame(rafId);
+    };
+  }, [direction, speed, borderColor, squareSize, hoverFillColor]);
+
+  return <canvas ref={canvasRef} className={`rb-squares-canvas ${className}`} aria-hidden="true" />;
+}
+
+/**
+ * React Bits: BlurText reveal animation
  */
 export function BlurText({ text, className = '', delay = 0, as = 'span' }) {
   const words = text.split(' ');
@@ -31,7 +166,212 @@ export function BlurText({ text, className = '', delay = 0, as = 'span' }) {
 }
 
 /**
- * React Bits-style AnimatedContent scroll-in wrapper
+ * React Bits: RotatingText smoothly flips through phrases
+ */
+export function RotatingText({
+  texts = [],
+  rotationInterval = 2400,
+  className = '',
+}) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (texts.length <= 1) return undefined;
+    const id = setInterval(() => {
+      setIndex((prev) => (prev + 1) % texts.length);
+    }, rotationInterval);
+    return () => clearInterval(id);
+  }, [texts.length, rotationInterval]);
+
+  return (
+    <span className={`rb-rotating-wrap ${className}`}>
+      <AnimatePresence mode="wait">
+        <motion.span
+          key={texts[index]}
+          className="rb-rotating-item"
+          initial={{ y: '75%', opacity: 0, filter: 'blur(4px)' }}
+          animate={{ y: '0%', opacity: 1, filter: 'blur(0px)' }}
+          exit={{ y: '-75%', opacity: 0, filter: 'blur(4px)' }}
+          transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {texts[index]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/**
+ * React Bits: GradientText flowing color animation
+ */
+export function GradientText({ children, className = '' }) {
+  return <span className={`rb-gradient-text ${className}`}>{children}</span>;
+}
+
+/**
+ * React Bits: Magnet subtle spring pull on cursor hover
+ */
+export function Magnet({ children, padding = 45, magnetStrength = 5, className = '' }) {
+  const ref = useRef(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 260, damping: 20 });
+  const springY = useSpring(y, { stiffness: 260, damping: 20 });
+
+  useEffect(() => {
+    const onMove = (e) => {
+      const el = ref.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const distX = Math.abs(centerX - e.clientX);
+      const distY = Math.abs(centerY - e.clientY);
+
+      if (distX < rect.width / 2 + padding && distY < rect.height / 2 + padding) {
+        x.set((e.clientX - centerX) / magnetStrength);
+        y.set((e.clientY - centerY) / magnetStrength);
+      } else {
+        x.set(0);
+        y.set(0);
+      }
+    };
+
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, [padding, magnetStrength, x, y]);
+
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      style={{ display: 'inline-block', x: springX, y: springY }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * React Bits: TiltedCard 3D pointer tilt wrapper with dynamic sheen
+ */
+export function TiltedCard({ children, className = '', rotateAmplitude = 5.5, scaleOnHover = 1.015 }) {
+  const ref = useRef(null);
+  const rotateX = useSpring(0, { stiffness: 220, damping: 24 });
+  const rotateY = useSpring(0, { stiffness: 220, damping: 24 });
+  const scale = useSpring(1, { stiffness: 240, damping: 24 });
+
+  const handleMouseMove = (e) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const offsetX = e.clientX - rect.left - rect.width / 2;
+    const offsetY = e.clientY - rect.top - rect.height / 2;
+    rotateX.set((-offsetY / (rect.height / 2)) * rotateAmplitude);
+    rotateY.set((offsetX / (rect.width / 2)) * rotateAmplitude);
+    el.style.setProperty('--glare-x', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+    el.style.setProperty('--glare-y', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+  };
+
+  const handleMouseEnter = () => scale.set(scaleOnHover);
+  const handleMouseLeave = () => {
+    scale.set(1);
+    rotateX.set(0);
+    rotateY.set(0);
+  };
+
+  return (
+    <div style={{ perspective: 1100 }}>
+      <motion.div
+        ref={ref}
+        className={`rb-tilted-card ${className}`}
+        style={{ rotateX, rotateY, scale, transformStyle: 'preserve-3d' }}
+        onMouseMove={handleMouseMove}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        {children}
+        <div className="rb-tilted-glare" aria-hidden="true" />
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * React Bits: StarBorder animated trace border container
+ */
+export function StarBorder({ children, className = '', ...rest }) {
+  return (
+    <div className={`rb-star-border ${className}`} {...rest}>
+      <div className="rb-star-glow-top" aria-hidden="true" />
+      <div className="rb-star-glow-bottom" aria-hidden="true" />
+      <div className="rb-star-inner">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * React Bits: Dock magnification bottom bar
+ */
+function DockItem({ item, mouseX }) {
+  const ref = useRef(null);
+
+  const distance = useTransform(mouseX, (val) => {
+    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
+    return val - bounds.x - bounds.width / 2;
+  });
+
+  const widthTransform = useTransform(distance, [-130, 0, 130], [38, 54, 38]);
+  const width = useSpring(widthTransform, { mass: 0.12, stiffness: 210, damping: 16 });
+  const Icon = item.icon;
+
+  const content = (
+    <motion.div ref={ref} style={{ width, height: width }} className="rb-dock-item">
+      <Icon size={17} />
+      <span className="rb-dock-tooltip">{item.label}</span>
+    </motion.div>
+  );
+
+  if (item.onClick) {
+    return (
+      <button type="button" onClick={item.onClick} className="rb-dock-btn" aria-label={item.label}>
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <a
+      href={item.href}
+      target={item.external ? '_blank' : undefined}
+      rel={item.external ? 'noopener noreferrer' : undefined}
+      className="rb-dock-btn"
+      aria-label={item.label}
+    >
+      {content}
+    </a>
+  );
+}
+
+export function Dock({ items = [], className = '' }) {
+  const mouseX = useMotionValue(Infinity);
+
+  return (
+    <nav
+      aria-label="Quick navigation dock"
+      className={`rb-dock ${className}`}
+      onMouseMove={(e) => mouseX.set(e.pageX)}
+      onMouseLeave={() => mouseX.set(Infinity)}
+    >
+      {items.map((item) => (
+        <DockItem key={item.id} item={item} mouseX={mouseX} />
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * React Bits: AnimatedContent scroll-in wrapper
  */
 export function AnimatedContent({
   children,
@@ -57,12 +397,12 @@ export function AnimatedContent({
 }
 
 /**
- * React Bits-style SpotlightCard (tracks cursor for crisp blue radial spotlight)
+ * React Bits: SpotlightCard cursor-tracking radial glow card
  */
 export function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(59, 130, 246, 0.16)',
+  spotlightColor = 'rgba(59, 130, 246, 0.18)',
   as = 'div',
   onClick,
   ...rest
@@ -95,14 +435,14 @@ export function SpotlightCard({
 }
 
 /**
- * React Bits-style ShinyText sweeping highlight
+ * React Bits: ShinyText light sweep
  */
 export function ShinyText({ text, className = '' }) {
   return <span className={`rb-shiny-text ${className}`}>{text}</span>;
 }
 
 /**
- * React Bits-style CountUp metric counter triggered on scroll into view
+ * React Bits: CountUp metric counter
  */
 export function CountUp({ to, suffix = '', prefix = '', duration = 1.1 }) {
   const ref = useRef(null);
@@ -110,7 +450,7 @@ export function CountUp({ to, suffix = '', prefix = '', duration = 1.1 }) {
   const [val, setVal] = useState(0);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView) return undefined;
     let frameId;
     const start = performance.now();
     const tick = (now) => {
@@ -135,7 +475,7 @@ export function CountUp({ to, suffix = '', prefix = '', duration = 1.1 }) {
 }
 
 /**
- * React Bits-style DecryptedText hover/mount glyph scramble
+ * React Bits: DecryptedText scramble reveal
  */
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.:/';
 

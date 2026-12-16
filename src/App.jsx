@@ -11,6 +11,8 @@ import {
   Download,
   ExternalLink,
   Github,
+  Globe,
+  Images,
   Layers,
   Maximize2,
   Menu,
@@ -18,7 +20,6 @@ import {
   Play,
   Plug,
   ShieldCheck,
-  Sparkles,
   Terminal,
   X,
 } from 'lucide-react';
@@ -27,8 +28,15 @@ import {
   BlurText,
   CountUp,
   DecryptedText,
+  Dock,
+  GradientText,
+  Magnet,
+  RotatingText,
   ShinyText,
   SpotlightCard,
+  Squares,
+  StarBorder,
+  TiltedCard,
 } from './components/ReactBits';
 import {
   GITHUB_REPO_URL,
@@ -78,61 +86,57 @@ const ENGINE_SNIPPETS = [
   },
 ];
 
-const SHOWCASE_SLIDES = [
+const HERO_SCREENSHOTS = [
   {
     id: 'sql-runner',
-    title: 'Multi-Statement SQL Runner & Results',
+    short: 'SQL Runner',
     tag: 'SQL Editor',
     src: '/screenshots/sql-runner.png',
-    caption: 'FreshMart.sql running cleanly with tabular & JSON inspection',
-    description:
-      'Write and execute multi-statement scripts across MySQL, PostgreSQL, SQLite, DuckDB, MongoDB, and Redis with timing metrics and instant CSV/JSON export.',
+    caption: 'FreshMart.sql executing cleanly with tabular & JSON inspection',
   },
   {
     id: 'autocomplete',
-    title: 'Schema-Aware SQL Autocomplete',
+    short: 'Autocomplete',
     tag: 'CodeMirror 6',
     src: '/screenshots/autocomplete.png',
-    caption: 'Alias-aware table, view, and column completions (PK & types)',
-    description:
-      'Press Space or . on any table or SQL alias to get context-aware suggestions showing column names, primary keys, and exact column data types.',
+    caption: 'Schema-aware SQL completions showing PK & exact column types',
   },
   {
     id: 'data-grid',
-    title: 'TablePlus-Style Inline Data Grid',
-    tag: 'Data Grid',
+    short: 'Data Grid',
+    tag: 'Inline Edit',
     src: '/screenshots/data-grid.png',
-    caption: 'FreshMart.CATEGORY grid with WHERE filter, + Row, and live TCP :3396',
-    description:
-      'Click any cell to edit inline, press Tab to step across new rows, filter with native SQL WHERE expressions, and inspect Schema structure in one click.',
+    caption: 'Inline editing grid with SQL WHERE filtering & TCP :3396',
   },
   {
     id: 'connections',
-    title: 'Zero-Install Engines & Local TCP Bridges',
-    tag: 'Auto-Discovery',
+    short: 'Connections',
+    tag: 'TCP & Docker',
     src: '/screenshots/connections.png',
-    caption: 'Quick start engines, Docker process scan, and localhost URI copy',
-    description:
-      'Auto-detect running Docker DB containers and local servers, launch instant password-protected local instances, and expose real localhost TCP URIs for your code.',
+    caption: 'Quick start engines, Docker discovery & localhost URI copy',
   },
   {
     id: 'import',
-    title: 'Batch SQL, CSV, TSV & JSON Import',
+    short: 'SQL Import',
     tag: 'Data Import',
     src: '/screenshots/import-modal.png',
-    caption: 'Editable 472-line SQL dump preview before executing against local DB',
-    description:
-      'Drop in full .sql dumps with CREATE TABLE, VIEWS, and INSERT blocks or load .csv/.tsv/.json spreadsheets straight into existing or new tables.',
+    caption: 'Editable .sql, .csv, .tsv & .json batch import preview',
   },
   {
     id: 'themes',
-    title: '6 Built-in Presets & Custom Theme Studio',
-    tag: 'Themes',
+    short: 'Themes',
+    tag: 'Custom UI',
     src: '/screenshots/themes.png',
-    caption: 'Tune accent colors, canvas contrast, border radius, and SQL font size',
-    description:
-      'Switch cleanly between Midnight Charcoal, Crisp Paper, Nordic Slate, Tokyo Ink, Warm Espresso, or Soft Sage — or craft your own color palette.',
+    caption: '6 built-in themes & custom accent, canvas, and typography controls',
   },
+];
+
+const ROTATING_PHRASES = [
+  'MySQL 9.7 & TCP :3307',
+  'Embedded PostgreSQL',
+  'MongoDB Collections',
+  'SQLite & DuckDB OLAP',
+  'Redis Key-Value Studio',
 ];
 
 const CAPABILITIES = [
@@ -197,17 +201,12 @@ function CopyCodeBlock({ title, code, description }) {
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showTop, setShowTop] = useState(false);
   const [release, setRelease] = useState(() => mapReleaseAssets(null));
   const [activeEngineId, setActiveEngineId] = useState('mysql');
   const [engineCopied, setEngineCopied] = useState(false);
 
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
-
-  const [tourSlideIdx, setTourSlideIdx] = useState(0);
-  const [tourPaused, setTourPaused] = useState(false);
-
   const [lightboxIdx, setLightboxIdx] = useState(null);
 
   const [cliTab, setCliTab] = useState(() => {
@@ -227,45 +226,29 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 420);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  useEffect(() => {
     if (heroPaused || lightboxIdx !== null) return undefined;
     const timer = setInterval(() => {
-      setHeroSlideIdx((idx) => (idx + 1) % SHOWCASE_SLIDES.length);
-    }, 4200);
+      setHeroSlideIdx((idx) => (idx + 1) % HERO_SCREENSHOTS.length);
+    }, 3900);
     return () => clearInterval(timer);
   }, [heroPaused, lightboxIdx]);
-
-  useEffect(() => {
-    if (tourPaused || lightboxIdx !== null) return undefined;
-    const timer = setInterval(() => {
-      setTourSlideIdx((idx) => (idx + 1) % SHOWCASE_SLIDES.length);
-    }, 5200);
-    return () => clearInterval(timer);
-  }, [tourPaused, lightboxIdx]);
 
   useEffect(() => {
     if (lightboxIdx === null) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') setLightboxIdx(null);
       if (e.key === 'ArrowRight')
-        setLightboxIdx((i) => (i === null ? null : (i + 1) % SHOWCASE_SLIDES.length));
+        setLightboxIdx((i) => (i === null ? null : (i + 1) % HERO_SCREENSHOTS.length));
       if (e.key === 'ArrowLeft')
         setLightboxIdx((i) =>
-          i === null ? null : (i - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length
+          i === null ? null : (i - 1 + HERO_SCREENSHOTS.length) % HERO_SCREENSHOTS.length
         );
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxIdx]);
 
-  const currentHeroSlide = SHOWCASE_SLIDES[heroSlideIdx];
-  const currentTourSlide = SHOWCASE_SLIDES[tourSlideIdx];
+  const currentSlide = HERO_SCREENSHOTS[heroSlideIdx];
 
   const handleCopyEngineSnippet = () => {
     navigator.clipboard?.writeText(activeEngine.snippet).catch(() => {});
@@ -273,9 +256,28 @@ export default function App() {
     setTimeout(() => setEngineCopied(false), 1400);
   };
 
+  const dockItems = useMemo(
+    () => [
+      { id: 'top', label: 'Top', icon: ArrowUp, href: '#top' },
+      { id: 'gallery', label: 'Zoom Gallery', icon: Images, onClick: () => setLightboxIdx(heroSlideIdx) },
+      { id: 'download', label: 'Installers', icon: Download, href: '#download' },
+      { id: 'terminal', label: 'Terminal CLI', icon: Terminal, href: '#terminal' },
+      { id: 'features', label: 'Features', icon: Layers, href: '#features' },
+      { id: 'github', label: 'GitHub', icon: Github, href: GITHUB_REPO_URL, external: true },
+      { id: 'site', label: 'nitishsingh.in', icon: Globe, href: 'https://www.nitishsingh.in', external: true },
+    ],
+    [heroSlideIdx]
+  );
+
   return (
     <div className="tools-app" id="top">
-      <div className="tech-grid-bg" aria-hidden="true" />
+      <Squares
+        direction="diagonal"
+        speed={0.35}
+        squareSize={44}
+        borderColor="rgba(45, 51, 64, 0.55)"
+        hoverFillColor="rgba(59, 130, 246, 0.16)"
+      />
 
       <header className="site-header">
         <nav className="nav-inner" aria-label="Primary">
@@ -288,7 +290,6 @@ export default function App() {
           </a>
 
           <div className="desktop-links">
-            <a href="#tour">Tour</a>
             <a href="#download">Download</a>
             <a href="#terminal">Terminal CLI</a>
             <a href="#features">Features</a>
@@ -324,10 +325,6 @@ export default function App() {
 
         {menuOpen && (
           <div className="mobile-menu">
-            <a href="#tour" onClick={() => setMenuOpen(false)}>
-              <span>Studio Tour</span>
-              <Sparkles size={14} />
-            </a>
             <a href="#download" onClick={() => setMenuOpen(false)}>
               <span>Download Installers</span>
               <Download size={14} />
@@ -363,7 +360,7 @@ export default function App() {
       </header>
 
       <main>
-        {/* HERO WITH ANIMATED CYCLING SCREENSHOT */}
+        {/* HERO SECTION WITH SINGLE INTERACTIVE 6-SCREENSHOT DECK */}
         <section className="hero-section">
           <div className="layout-shell hero-grid">
             <div>
@@ -381,14 +378,16 @@ export default function App() {
                 <BlurText text="DbWorkspace" delay={0.05} />
               </h1>
 
-              <motion.p
+              <motion.div
                 className="hero-subline"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.14 }}
               >
-                SQL, NoSQL &amp; Local TCP Bridges in one workspace.
-              </motion.p>
+                <GradientText>Run local</GradientText>
+                <RotatingText texts={ROTATING_PHRASES} rotationInterval={2400} />
+                <span>with zero setup.</span>
+              </motion.div>
 
               <motion.p
                 className="hero-sub"
@@ -396,13 +395,13 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.2 }}
               >
-                Practice and ship with <strong>MySQL</strong>, <strong>PostgreSQL</strong>,{' '}
-                <strong>MongoDB</strong>, <strong>SQLite</strong>, <strong>DuckDB</strong>, and{' '}
-                <strong>Redis</strong> cleanly on your machine — then connect external CLIs and
-                backend apps straight over localhost ports.
+                Built for learning and backend development on <strong>MySQL</strong>,{' '}
+                <strong>PostgreSQL</strong>, <strong>MongoDB</strong>, <strong>SQLite</strong>,{' '}
+                <strong>DuckDB</strong>, and <strong>Redis</strong> — edit rows inline, run SQL
+                with autocomplete, and connect CLIs or ORMs over localhost ports.
               </motion.p>
 
-              {/* Interactive Engine Selector Pills */}
+              {/* Interactive Engine Selector Pills + StarBorder Snippet */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -431,30 +430,32 @@ export default function App() {
                   })}
                 </div>
 
-                <div className="engine-snippet-box">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeEngine.id}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18 }}
-                      className="engine-snippet-left"
+                <StarBorder className="engine-star-wrap" style={{ marginTop: 10 }}>
+                  <div className="engine-snippet-box">
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeEngine.id}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18 }}
+                        className="engine-snippet-left"
+                      >
+                        <span className="engine-snippet-label">{activeEngine.label}</span>
+                        <code className="engine-snippet-code">$ {activeEngine.snippet}</code>
+                      </motion.div>
+                    </AnimatePresence>
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={handleCopyEngineSnippet}
+                      aria-label="Copy engine command"
                     >
-                      <span className="engine-snippet-label">{activeEngine.label}</span>
-                      <code className="engine-snippet-code">$ {activeEngine.snippet}</code>
-                    </motion.div>
-                  </AnimatePresence>
-                  <button
-                    type="button"
-                    className="copy-btn"
-                    onClick={handleCopyEngineSnippet}
-                    aria-label="Copy engine command"
-                  >
-                    {engineCopied ? <Check size={12} /> : <Copy size={12} />}
-                    <span>{engineCopied ? 'Copied' : 'Copy'}</span>
-                  </button>
-                </div>
+                      {engineCopied ? <Check size={12} /> : <Copy size={12} />}
+                      <span>{engineCopied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </StarBorder>
               </motion.div>
 
               <motion.div
@@ -463,22 +464,26 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.3 }}
               >
-                <a
-                  className="btn btn-primary btn-shimmer"
-                  href={primaryPlatform.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download size={14} />
-                  <span>
-                    Download for {primaryPlatform.os} ({primaryPlatform.ext})
-                  </span>
-                </a>
+                <Magnet magnetStrength={6} padding={40}>
+                  <a
+                    className="btn btn-primary btn-shimmer"
+                    href={primaryPlatform.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Download size={14} />
+                    <span>
+                      Download for {primaryPlatform.os} ({primaryPlatform.ext})
+                    </span>
+                  </a>
+                </Magnet>
 
-                <a className="btn btn-secondary" href="#terminal">
-                  <Terminal size={14} />
-                  <span>Install from Terminal</span>
-                </a>
+                <Magnet magnetStrength={7} padding={36}>
+                  <a className="btn btn-secondary" href="#terminal">
+                    <Terminal size={14} />
+                    <span>Install from Terminal</span>
+                  </a>
+                </Magnet>
 
                 <a
                   className="btn btn-ghost"
@@ -522,195 +527,19 @@ export default function App() {
               </motion.div>
             </div>
 
-            {/* Auto-Cycling Real App Screenshot Showcase */}
+            {/* Single Hero 3D Tilted + Stacked Auto-Cycling Screenshot Deck */}
             <motion.div
-              className="app-window-frame"
-              initial={{ opacity: 0, y: 18 }}
+              className="hero-deck-wrap"
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
               onMouseEnter={() => setHeroPaused(true)}
               onMouseLeave={() => setHeroPaused(false)}
             >
-              <div className="app-window-bar">
-                <div className="window-dots" aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <span className="window-title">
-                  DbWorkspace · {currentHeroSlide.tag} ({heroSlideIdx + 1}/{SHOWCASE_SLIDES.length})
-                </span>
-                <div className="window-controls">
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    aria-label="Previous screenshot"
-                    onClick={() =>
-                      setHeroSlideIdx(
-                        (i) => (i - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length
-                      )
-                    }
-                  >
-                    <ChevronLeft size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    aria-label={heroPaused ? 'Resume slideshow' : 'Pause slideshow'}
-                    onClick={() => setHeroPaused((p) => !p)}
-                  >
-                    {heroPaused ? <Play size={11} /> : <Pause size={11} />}
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    aria-label="Next screenshot"
-                    onClick={() => setHeroSlideIdx((i) => (i + 1) % SHOWCASE_SLIDES.length)}
-                  >
-                    <ChevronRight size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-mini-btn"
-                    aria-label="Expand screenshot"
-                    onClick={() => setLightboxIdx(heroSlideIdx)}
-                  >
-                    <Maximize2 size={11} />
-                  </button>
-                </div>
-              </div>
+              <div className="deck-back-layer-2" aria-hidden="true" />
+              <div className="deck-back-layer-1" aria-hidden="true" />
 
-              <div
-                className="screenshot-viewport"
-                onClick={() => setLightboxIdx(heroSlideIdx)}
-                title="Click to inspect full screenshot"
-              >
-                <AnimatePresence mode="wait">
-                  <motion.img
-                    key={currentHeroSlide.id}
-                    src={currentHeroSlide.src}
-                    alt={currentHeroSlide.caption}
-                    className="hero-screenshot-img"
-                    initial={{ opacity: 0, scale: 1.02, x: 14 }}
-                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                    exit={{ opacity: 0, scale: 0.985, x: -14 }}
-                    transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-                  />
-                </AnimatePresence>
-              </div>
-
-              <div className="window-progress-bar" aria-hidden="true">
-                {!heroPaused && (
-                  <motion.div
-                    key={heroSlideIdx}
-                    className="window-progress-fill"
-                    initial={{ scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: 4.2, ease: 'linear' }}
-                  />
-                )}
-              </div>
-
-              <div className="window-bottom-strip">
-                <span className="window-caption-text">{currentHeroSlide.caption}</span>
-                <div className="slide-dots" aria-label="Choose hero preview screenshot">
-                  {SHOWCASE_SLIDES.map((s, idx) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`slide-dot${idx === heroSlideIdx ? ' is-active' : ''}`}
-                      aria-label={`View ${s.title}`}
-                      onClick={() => setHeroSlideIdx(idx)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* INTERACTIVE MULTI-SCREENSHOT STUDIO TOUR */}
-        <section className="section-block" id="tour">
-          <div className="layout-shell">
-            <AnimatedContent>
-              <div className="section-head">
-                <div>
-                  <p className="section-tag">
-                    <Sparkles size={12} />
-                    <span>Live Product Walkthrough</span>
-                  </p>
-                  <h2>Inside DbWorkspace</h2>
-                  <p className="section-sub">
-                    Every screen below is captured directly from the running app — select any workflow
-                    or let the gallery auto-cycle.
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setTourPaused((p) => !p)}
-                  >
-                    {tourPaused ? <Play size={13} /> : <Pause size={13} />}
-                    <span>{tourPaused ? 'Play Tour' : 'Auto-Cycling'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => setLightboxIdx(tourSlideIdx)}
-                  >
-                    <Maximize2 size={13} />
-                    <span>Zoom</span>
-                  </button>
-                </div>
-              </div>
-            </AnimatedContent>
-
-            <div
-              className="tour-grid"
-              onMouseEnter={() => setTourPaused(true)}
-              onMouseLeave={() => setTourPaused(false)}
-            >
-              <div className="tour-steps-col">
-                {SHOWCASE_SLIDES.map((slide, idx) => {
-                  const isActive = idx === tourSlideIdx;
-                  return (
-                    <SpotlightCard
-                      key={slide.id}
-                      as="button"
-                      type="button"
-                      className={`tour-step-card${isActive ? ' is-active' : ''}`}
-                      onClick={() => setTourSlideIdx(idx)}
-                    >
-                      <div className="tour-step-inner">
-                        <div className="tour-step-top">
-                          <span className="tour-step-title">{slide.title}</span>
-                          <span className="tour-step-tag">{slide.tag}</span>
-                        </div>
-                        <p className="tour-step-desc">{slide.description}</p>
-                        {isActive && (
-                          <div className="tour-step-progress" aria-hidden="true">
-                            {!tourPaused ? (
-                              <motion.div
-                                key={slide.id}
-                                className="tour-step-progress-fill"
-                                initial={{ scaleX: 0 }}
-                                animate={{ scaleX: 1 }}
-                                transition={{ duration: 5.2, ease: 'linear' }}
-                              />
-                            ) : (
-                              <div className="tour-step-progress-fill" style={{ width: '100%' }} />
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </SpotlightCard>
-                  );
-                })}
-              </div>
-
-              <div className="tour-stage">
+              <TiltedCard rotateAmplitude={4} scaleOnHover={1.012}>
                 <div className="app-window-frame">
                   <div className="app-window-bar">
                     <div className="window-dots" aria-hidden="true">
@@ -718,15 +547,17 @@ export default function App() {
                       <span />
                       <span />
                     </div>
-                    <span className="window-title">{currentTourSlide.title}</span>
+                    <span className="window-title">
+                      DbWorkspace · {currentSlide.tag} ({heroSlideIdx + 1}/{HERO_SCREENSHOTS.length})
+                    </span>
                     <div className="window-controls">
                       <button
                         type="button"
                         className="icon-mini-btn"
-                        aria-label="Previous tour screen"
+                        aria-label="Previous screenshot"
                         onClick={() =>
-                          setTourSlideIdx(
-                            (i) => (i - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length
+                          setHeroSlideIdx(
+                            (i) => (i - 1 + HERO_SCREENSHOTS.length) % HERO_SCREENSHOTS.length
                           )
                         }
                       >
@@ -735,56 +566,86 @@ export default function App() {
                       <button
                         type="button"
                         className="icon-mini-btn"
-                        aria-label="Next tour screen"
-                        onClick={() => setTourSlideIdx((i) => (i + 1) % SHOWCASE_SLIDES.length)}
+                        aria-label={heroPaused ? 'Resume slideshow' : 'Pause slideshow'}
+                        onClick={() => setHeroPaused((p) => !p)}
+                      >
+                        {heroPaused ? <Play size={11} /> : <Pause size={11} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-mini-btn"
+                        aria-label="Next screenshot"
+                        onClick={() =>
+                          setHeroSlideIdx((i) => (i + 1) % HERO_SCREENSHOTS.length)
+                        }
                       >
                         <ChevronRight size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-mini-btn"
+                        aria-label="Expand screenshot"
+                        onClick={() => setLightboxIdx(heroSlideIdx)}
+                      >
+                        <Maximize2 size={11} />
                       </button>
                     </div>
                   </div>
 
                   <div
                     className="screenshot-viewport"
-                    onClick={() => setLightboxIdx(tourSlideIdx)}
+                    onClick={() => setLightboxIdx(heroSlideIdx)}
                     title="Click to inspect full screenshot"
                   >
                     <AnimatePresence mode="wait">
                       <motion.img
-                        key={currentTourSlide.id}
-                        src={currentTourSlide.src}
-                        alt={currentTourSlide.caption}
+                        key={currentSlide.id}
+                        src={currentSlide.src}
+                        alt={currentSlide.caption}
                         className="hero-screenshot-img"
-                        initial={{ opacity: 0, y: 12, scale: 0.99 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -12, scale: 0.99 }}
-                        transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+                        initial={{ opacity: 0, scale: 1.03, x: 18 }}
+                        animate={{ opacity: 1, scale: 1, x: 0 }}
+                        exit={{ opacity: 0, scale: 0.98, x: -18 }}
+                        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                       />
                     </AnimatePresence>
                   </div>
 
+                  <div className="window-progress-bar" aria-hidden="true">
+                    {!heroPaused && (
+                      <motion.div
+                        key={heroSlideIdx}
+                        className="window-progress-fill"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 3.9, ease: 'linear' }}
+                      />
+                    )}
+                  </div>
+
                   <div className="window-bottom-strip">
-                    <span className="window-caption-text">{currentTourSlide.caption}</span>
-                    <span className="platform-version">
-                      {tourSlideIdx + 1} / {SHOWCASE_SLIDES.length}
-                    </span>
+                    <span className="window-caption-text">{currentSlide.caption}</span>
+                    <span className="platform-version">Click to zoom</span>
                   </div>
                 </div>
+              </TiltedCard>
 
-                <div className="tour-thumbs" aria-label="Screenshot thumbnails">
-                  {SHOWCASE_SLIDES.map((slide, idx) => (
-                    <button
-                      key={slide.id}
-                      type="button"
-                      className={`thumb-btn${idx === tourSlideIdx ? ' is-active' : ''}`}
-                      onClick={() => setTourSlideIdx(idx)}
-                      aria-label={`Select ${slide.title}`}
-                    >
-                      <img src={slide.src} alt={slide.title} />
-                    </button>
-                  ))}
-                </div>
+              {/* Clickable 6-Picture Thumbnail Switcher directly on Main */}
+              <div className="hero-thumbs-row" aria-label="Switch app screenshots">
+                {HERO_SCREENSHOTS.map((slide, idx) => (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    className={`thumb-btn${idx === heroSlideIdx ? ' is-active' : ''}`}
+                    onClick={() => setHeroSlideIdx(idx)}
+                    aria-label={`Preview ${slide.short}`}
+                  >
+                    <img src={slide.src} alt={slide.short} />
+                    <span className="thumb-label">{slide.short}</span>
+                  </button>
+                ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -820,49 +681,59 @@ export default function App() {
             <div className="platform-grid">
               {release.platforms.map((item, idx) => {
                 const isRec = item.id === clientPlatformId;
-                return (
-                  <AnimatedContent key={item.id} delay={idx * 0.06} distance={18}>
-                    <SpotlightCard
-                      as="article"
-                      className={`platform-card${isRec ? ' is-recommended' : ''}`}
-                    >
-                      <div className="platform-card-inner">
-                        <div className="platform-top">
-                          <span className="platform-badge">{isRec ? 'Recommended' : item.ext}</span>
-                          <span className="platform-version">{release.version}</span>
-                        </div>
+                const cardBody = (
+                  <SpotlightCard
+                    as="article"
+                    className={`platform-card${isRec ? ' is-recommended' : ''}`}
+                  >
+                    <div className="platform-card-inner">
+                      <div className="platform-top">
+                        <span className={`platform-badge${isRec ? ' is-rec' : ''}`}>
+                          {isRec ? 'Recommended' : item.ext}
+                        </span>
+                        <span className="platform-version">{release.version}</span>
+                      </div>
 
-                        <h3 className="platform-os">{item.os}</h3>
-                        <p className="platform-arch">{item.arch}</p>
-                        <p className="platform-note">{item.note}</p>
+                      <h3 className="platform-os">{item.os}</h3>
+                      <p className="platform-arch">{item.arch}</p>
+                      <p className="platform-note">{item.note}</p>
 
-                        <div className="platform-meta">
-                          <span>{item.fileName}</span>
-                          <span>{item.size}</span>
-                        </div>
+                      <div className="platform-meta">
+                        <span>{item.fileName}</span>
+                        <span>{item.size}</span>
+                      </div>
 
+                      <a
+                        className={`btn btn-sm ${isRec ? 'btn-primary btn-shimmer' : 'btn-secondary'}`}
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Download size={13} />
+                        <span>Download {item.ext}</span>
+                      </a>
+
+                      {item.altUrl && (
                         <a
-                          className={`btn btn-sm ${isRec ? 'btn-primary btn-shimmer' : 'btn-secondary'}`}
-                          href={item.url}
+                          className="platform-alt-link"
+                          href={item.altUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <Download size={13} />
-                          <span>Download {item.ext}</span>
+                          Also available: {item.altLabel} →
                         </a>
+                      )}
+                    </div>
+                  </SpotlightCard>
+                );
 
-                        {item.altUrl && (
-                          <a
-                            className="platform-alt-link"
-                            href={item.altUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            Also available: {item.altLabel} →
-                          </a>
-                        )}
-                      </div>
-                    </SpotlightCard>
+                return (
+                  <AnimatedContent key={item.id} delay={idx * 0.06} distance={18}>
+                    {isRec ? (
+                      <StarBorder className="platform-card-star">{cardBody}</StarBorder>
+                    ) : (
+                      cardBody
+                    )}
                   </AnimatedContent>
                 );
               })}
@@ -1055,21 +926,8 @@ export default function App() {
         </section>
       </main>
 
-      <AnimatePresence>
-        {showTop && (
-          <motion.a
-            href="#top"
-            className="floating-top-btn"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.2 }}
-          >
-            <ArrowUp size={13} />
-            <span>Top</span>
-          </motion.a>
-        )}
-      </AnimatePresence>
+      {/* React Bits: Floating macOS Magnification Dock */}
+      {lightboxIdx === null && <Dock items={dockItems} />}
 
       {/* FULLSCREEN SCREENSHOT LIGHTBOX */}
       <AnimatePresence>
@@ -1091,7 +949,7 @@ export default function App() {
             >
               <div className="app-window-bar">
                 <span className="window-title">
-                  {SHOWCASE_SLIDES[lightboxIdx].title} ({lightboxIdx + 1}/{SHOWCASE_SLIDES.length})
+                  {HERO_SCREENSHOTS[lightboxIdx].tag} ({lightboxIdx + 1}/{HERO_SCREENSHOTS.length})
                 </span>
                 <div className="window-controls">
                   <button
@@ -1100,7 +958,7 @@ export default function App() {
                     aria-label="Previous image"
                     onClick={() =>
                       setLightboxIdx(
-                        (i) => (i - 1 + SHOWCASE_SLIDES.length) % SHOWCASE_SLIDES.length
+                        (i) => (i - 1 + HERO_SCREENSHOTS.length) % HERO_SCREENSHOTS.length
                       )
                     }
                   >
@@ -1110,7 +968,7 @@ export default function App() {
                     type="button"
                     className="icon-mini-btn"
                     aria-label="Next image"
-                    onClick={() => setLightboxIdx((i) => (i + 1) % SHOWCASE_SLIDES.length)}
+                    onClick={() => setLightboxIdx((i) => (i + 1) % HERO_SCREENSHOTS.length)}
                   >
                     <ChevronRight size={14} />
                   </button>
@@ -1125,13 +983,13 @@ export default function App() {
                 </div>
               </div>
               <img
-                src={SHOWCASE_SLIDES[lightboxIdx].src}
-                alt={SHOWCASE_SLIDES[lightboxIdx].caption}
+                src={HERO_SCREENSHOTS[lightboxIdx].src}
+                alt={HERO_SCREENSHOTS[lightboxIdx].caption}
                 className="lightbox-img"
               />
               <div className="window-bottom-strip">
                 <span className="window-caption-text">
-                  {SHOWCASE_SLIDES[lightboxIdx].caption}
+                  {HERO_SCREENSHOTS[lightboxIdx].caption}
                 </span>
                 <span className="platform-version">Esc to close · ←/→ to browse</span>
               </div>
