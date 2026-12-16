@@ -305,8 +305,7 @@ export default function App() {
             <a
               className="btn btn-primary btn-sm btn-shimmer"
               href={primaryPlatform.url}
-              target="_blank"
-              rel="noopener noreferrer"
+              download={primaryPlatform.fileName}
             >
               <Download size={13} />
               <span>Download {primaryPlatform.os}</span>
@@ -468,8 +467,7 @@ export default function App() {
                   <a
                     className="btn btn-primary btn-shimmer"
                     href={primaryPlatform.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    download={primaryPlatform.fileName}
                   >
                     <Download size={14} />
                     <span>
@@ -706,8 +704,7 @@ export default function App() {
                       <a
                         className={`btn btn-sm ${isRec ? 'btn-primary btn-shimmer' : 'btn-secondary'}`}
                         href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        download={item.fileName}
                       >
                         <Download size={13} />
                         <span>Download {item.ext}</span>
@@ -717,8 +714,7 @@ export default function App() {
                         <a
                           className="platform-alt-link"
                           href={item.altUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          download={item.altFileName}
                         >
                           Also available: {item.altLabel} →
                         </a>
