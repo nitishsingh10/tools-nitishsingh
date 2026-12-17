@@ -725,8 +725,10 @@ export default function App() {
                       <p className="platform-note">{item.note}</p>
 
                       <div className="platform-meta">
-                        <span>{item.fileName}</span>
-                        <span>{item.size}</span>
+                        <span className="platform-filename" title={item.fileName}>
+                          {item.fileName}
+                        </span>
+                        <span className="platform-size">{item.size}</span>
                       </div>
 
                       <a
@@ -743,24 +745,31 @@ export default function App() {
                         </span>
                       </a>
 
-                      {item.altUrl && (
-                        <a
-                          className="platform-alt-link"
-                          href={item.altUrl}
-                          download={item.altFileName}
-                          onClick={(e) => handleDirectDownload(e, item.altUrl, `${item.id}-alt`)}
-                        >
-                          {downloadingKey === `${item.id}-alt`
-                            ? 'Starting .deb download...'
-                            : `Also available: ${item.altLabel} →`}
-                        </a>
-                      )}
+                      <div className="platform-alt-slot">
+                        {item.altUrl && (
+                          <a
+                            className="platform-alt-link"
+                            href={item.altUrl}
+                            download={item.altFileName}
+                            onClick={(e) => handleDirectDownload(e, item.altUrl, `${item.id}-alt`)}
+                          >
+                            {downloadingKey === `${item.id}-alt`
+                              ? 'Starting .deb download...'
+                              : `Also available: ${item.altLabel} →`}
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </SpotlightCard>
                 );
 
                 return (
-                  <AnimatedContent key={item.id} delay={idx * 0.06} distance={18}>
+                  <AnimatedContent
+                    key={item.id}
+                    delay={idx * 0.06}
+                    distance={18}
+                    className="platform-card-slot"
+                  >
                     {isRec ? (
                       <StarBorder className="platform-card-star">{cardBody}</StarBorder>
                     ) : (
